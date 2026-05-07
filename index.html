@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+  <meta charset="UTF-8">
+  <title>Ipari környezetmonitorozó dashboard</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #111827;
+      color: #f9fafb;
+      margin: 0;
+      padding: 20px;
+    }
+
+    h1, h2 {
+      text-align: center;
+    }
+
+    .station {
+      background: #1f2937;
+      border-radius: 16px;
+      padding: 20px;
+      margin-bottom: 30px;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(460px, 1fr));
+      gap: 20px;
+    }
+
+    iframe {
+      background: white;
+      border-radius: 12px;
+    }
+
+    .lamp {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      display: inline-block;
+      background: gray;
+    }
+
+    .normal { background: #22c55e; }
+    .watch { background: #eab308; }
+    .warning { background: #f97316; }
+    .severe { background: #ef4444; }
+
+    .status {
+      text-align: center;
+      font-size: 22px;
+      margin: 15px;
+    
+  </style>
+</head>
+
+<body>
+  <h1>Felhőalapú ipari környezetmonitorozó rendszer</h1>
+
+  <div class="station">
+    <h2>Szigetszentmiklós — BME280 állomás</h2>
+
+    <div class="status">
+      Állapot:
+      <span id="lamp-sziget" class="lamp"></span>
+      <span id="text-sziget">Betöltés...</span>
+    </div>
+
+    <div class="grid">
+      <iframe src="https://thingspeak.com/channels/3371994/charts/1?dynamic=true&results=60&type=line" width="450" height="260"></iframe>
+      <iframe src="https://thingspeak.com/channels/3371994/charts/2?dynamic=true&results=60&type=line" width="450" height="260"></iframe>
+      <iframe src="https://thingspeak.com/channels/3371994/charts/3?dynamic=true&results=60&type=line" width="450" height="260"></iframe>
+      <iframe src="https://thingspeak.com/channels/3371994/charts/5?dynamic=true&results=60&type=line" width="450" height="260"></iframe>
+      <iframe src="https://thingspeak.com/channels/3371994/charts/6?dynamic=true&results=60&type=line" width="450" height="260"></iframe>
+      <iframe src="https://thingspeak.com/channels/3371994/charts/7?dynamic=true&results=60&type=line" width="450" height="260"></iframe>
+    </div>
+  </div>
+
+  <script>
+    const CHANNEL_ID = "3371994";
+    const READ_API_KEY = "IDE_JON_A_READ_API_KEY"; // publikus csatornánál akár elhagyható
+
+    async function updateStatus() {
+      const url = `https://api.thingspeak.com/channels/${3371994}/feeds/last.json?api_key=${READ_API_KEY}`;
+
+      const response = await fetch(url);
+      const data = await response.json();
+
+      const warning = Number(data.field6);
+      const forecast = Number(data.field8);
+
+      const lamp = document.getElementById("lamp-sziget");
+      const text = document.getElementById("text-sziget");
+
+      lamp.className = "lamp";
+
+      if (warning === 0) {
+        lamp.classList.add("normal");
+        text.innerText = "Normál állapot";
+      } else if (warning === 1) {
+        lamp.classList.add("watch");
+        text.innerText = "Figyelés — enyhe kockázat";
+      } else if (warning === 2) {
+        lamp.classList.add("warning");
+        text.innerText = "Figyelmeztetés — romló körülmények";
+      } else {
+        lamp.classList.add("severe");
+        text.innerText = "Erős figyelmeztetés — beavatkozás javasolt";
+      }
+    }
+
+    updateStatus();
+    setInterval(updateStatus, 60000);
+  </script>
+</body>
+</html>
